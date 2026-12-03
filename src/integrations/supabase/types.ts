@@ -28,6 +28,7 @@ export type Database = {
           reason: string | null
           reservation_type: string
         }
+        ComputedFields: never
         Insert: {
           blocked_date: string
           car_id: string
@@ -72,6 +73,7 @@ export type Database = {
           service_type: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           car_id: string
           cost?: number | null
@@ -142,6 +144,7 @@ export type Database = {
           updated_at: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string | null
@@ -212,6 +215,7 @@ export type Database = {
           signed_at: string
           signed_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -247,6 +251,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -281,6 +286,7 @@ export type Database = {
           representative_phone: string | null
           vat_code: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           company_code?: string | null
@@ -329,7 +335,7 @@ export type Database = {
           invoice_number: string
           invoice_prefix: string
           issue_date: string
-          items: Json
+          items: NonNullable<Json>
           notes: string | null
           pdf_url: string | null
           reservation_id: string | null
@@ -340,6 +346,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -347,7 +354,7 @@ export type Database = {
           invoice_number: string
           invoice_prefix?: string
           issue_date?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           pdf_url?: string | null
           reservation_id?: string | null
@@ -365,7 +372,7 @@ export type Database = {
           invoice_number?: string
           invoice_prefix?: string
           issue_date?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           pdf_url?: string | null
           reservation_id?: string | null
@@ -402,6 +409,7 @@ export type Database = {
           subscribed_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -431,6 +439,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
@@ -462,6 +471,7 @@ export type Database = {
           last_name: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -498,6 +508,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action?: string
           admin_notes?: string | null
@@ -553,6 +564,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -584,6 +596,7 @@ export type Database = {
           request_count: number | null
           window_start: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           endpoint: string
@@ -605,7 +618,7 @@ export type Database = {
       reservation_inspections: {
         Row: {
           admin_id: string | null
-          checklist: Json
+          checklist: NonNullable<Json>
           created_at: string
           extra_charge: number
           fuel_level: string | null
@@ -617,9 +630,10 @@ export type Database = {
           reservation_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
-          checklist?: Json
+          checklist?: NonNullable<Json>
           created_at?: string
           extra_charge?: number
           fuel_level?: string | null
@@ -633,7 +647,7 @@ export type Database = {
         }
         Update: {
           admin_id?: string | null
-          checklist?: Json
+          checklist?: NonNullable<Json>
           created_at?: string
           extra_charge?: number
           fuel_level?: string | null
@@ -715,6 +729,7 @@ export type Database = {
           total_rental_cost: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           additional_services?: Json | null
           admin_return_alert_sent_at?: string | null
@@ -850,6 +865,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -872,6 +888,7 @@ export type Database = {
           end_date: string | null
           start_date: string | null
         }
+        ComputedFields: never
         Insert: {
           car_id?: string | null
           end_date?: string | null
@@ -886,13 +903,19 @@ export type Database = {
       }
     }
     Functions: {
-      can_manage_reservations: { Args: never; Returns: boolean }
+      can_manage_reservations: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       check_car_availability: {
         Args: { p_car_id: string; p_end_date: string; p_start_date: string }
         Returns: Json
       }
       check_user_is_admin: { Args: { user_email: string }; Returns: boolean }
-      cleanup_old_rate_limits: { Args: never; Returns: undefined }
+      cleanup_old_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       create_or_get_customer:
         | {
             Args: {
@@ -986,7 +1009,7 @@ export type Database = {
           start_date: string
         }[]
       }
-      get_my_admin_role: { Args: never; Returns: string }
+      get_my_admin_role: { Args: Record<PropertyKey, never>; Returns: string }
       get_next_invoice_number: {
         Args: { p_prefix?: string }
         Returns: {
@@ -1002,7 +1025,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_current_user_admin: { Args: never; Returns: boolean }
+      is_current_user_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       validate_promo_code: {
         Args: { p_code: string; p_rental_days?: number }
         Returns: Json
