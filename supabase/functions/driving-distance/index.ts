@@ -9,7 +9,7 @@ const corsHeaders = {
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
 
-const BASE = { latitude: 54.0201, longitude: 23.9723 }; // M. K. Čiurlionio g. 51, Druskininkai
+const BASE = { latitude: 54.0002, longitude: 23.9874 }; // Carbonus base, Gardino g. 77, Druskininkai
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {

@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
-const BASE = { latitude: 54.0201, longitude: 23.9723 }; // Druskininkai office
+const BASE = { latitude: 54.0002, longitude: 23.9874 }; // Druskininkai office, Gardino g. 77
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {

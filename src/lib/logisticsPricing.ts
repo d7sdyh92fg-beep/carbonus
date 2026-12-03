@@ -28,11 +28,11 @@ export const EMPTY_LOCATION: PlaceLocation = {
 
 export const CARBONUS_OFFICE = {
   placeName: "Carbonus ofisas",
-  address: "M. K. Čiurlionio g. 51, Druskininkai",
+  address: "Gardino g. 77, Druskininkai",
   city: "Druskininkai",
   country: "Lietuva",
-  lat: 54.0201,
-  lng: 23.9723,
+  lat: 54.0002,
+  lng: 23.9874,
 } satisfies PlaceLocation;
 
 /**
