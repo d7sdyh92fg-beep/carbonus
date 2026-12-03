@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, User, Mail, Phone, FileText, CreditCard, Tag } from 'lucide-react';
 import { useBooking } from '@/contexts/BookingContext';
@@ -47,6 +48,22 @@ export default function ReservationReview() {
     representativePhone: '',
     representativeEmail: '',
   });
+
+  // Deposit always comes from the car's record in the database
+  const { data: carDeposit } = useQuery({
+    queryKey: ['car-deposit', bookingData?.carId],
+    enabled: !!bookingData?.carId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cars')
+        .select('deposit_amount')
+        .eq('id', String(bookingData!.carId))
+        .maybeSingle();
+      if (error) throw error;
+      return data?.deposit_amount != null ? Number(data.deposit_amount) : null;
+    },
+  });
+  const depositAmount = carDeposit ?? bookingData?.depositAmount ?? null;
 
   useEffect(() => {
     // Scroll to top on page load
@@ -301,7 +318,7 @@ export default function ReservationReview() {
             returnTime: bookingData.returnTime || '10:00',
             rentalDays: bookingData.rentalDays,
             totalAmount: totalAmount,
-            depositAmount: bookingData.depositAmount || 200,
+            depositAmount: Number(snapshot.deposit_amount) || depositAmount || 0,
             advancePayment: stripeAmount,
             paymentMethod: paymentMethod,
             language: language,
@@ -683,7 +700,7 @@ export default function ReservationReview() {
               <div className="bg-muted/50 rounded-lg p-3 mb-6">
                 <div className="flex justify-between items-center text-sm mb-1">
                   <span className="text-muted-foreground">{language === 'lt' ? 'Užstatas' : 'Security deposit'}</span>
-                  <span className="font-semibold">{(bookingData.depositAmount || 200).toFixed(2)} €</span>
+                  <span className="font-semibold">{depositAmount ? `${depositAmount.toFixed(2)} €` : '…'}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {language === 'lt' 
