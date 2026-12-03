@@ -190,14 +190,12 @@ const AvailableCars = () => {
   } = useQuery({
     queryKey: ["available-cars-blocked", pickupDate, returnDate],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("car_blocked_dates")
-        .select("car_id, blocked_date")
-        .is("deleted_at", null)
-        .gte("blocked_date", pickupDate)
-        .lte("blocked_date", returnDate);
+      const { data, error } = await supabase.rpc("get_blocked_dates" as any, {
+        p_start: pickupDate,
+        p_end: returnDate,
+      } as any);
       if (error) throw error;
-      return data || [];
+      return (data as any[]) || [];
     },
   });
 

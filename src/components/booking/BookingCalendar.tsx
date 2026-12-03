@@ -124,8 +124,8 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
 
       const dates: Date[] = [];
       reservations?.forEach((reservation) => {
-        const start = new Date(reservation.start_date);
-        const end = new Date(reservation.end_date);
+        const start = new Date(reservation.start_date + 'T12:00:00');
+        const end = new Date(reservation.end_date + 'T12:00:00');
         
         for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
           dates.push(new Date(date));
@@ -133,11 +133,11 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       });
 
       // Fetch blocked dates
-      const { data: blockedDates } = await supabase
-        .from("car_blocked_dates")
-        .select("blocked_date")
-        .is("deleted_at", null)
-        .eq("car_id", carId);
+      const { data: blockedDates } = await supabase.rpc("get_blocked_dates" as any, {
+        p_start: null,
+        p_end: null,
+        p_car_id: carId,
+      } as any) as { data: { blocked_date: string }[] | null };
 
       blockedDates?.forEach((bd) => {
         dates.push(new Date(bd.blocked_date + 'T12:00:00'));

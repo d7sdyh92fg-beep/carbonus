@@ -477,10 +477,15 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
     queryFn: async () => {
       const { data } = await supabase
         .from('cars')
-        .select('id, price_tier1, price_tier2, price_tier3, price_weekend');
+        .select('id, price_tier1, price_tier2, price_tier3, price_weekend, deposit_amount');
       return data || [];
     },
   });
+
+  const getDbDeposit = (carId: string): number => {
+    const dbCar = (dbCarPricing || []).find((c: any) => c.id === carId) as any;
+    return dbCar?.deposit_amount ? Number(dbCar.deposit_amount) : 200;
+  };
 
   // Get daily rate from DB pricing, with fallback defaults
   const getDbDailyRate = (days: number, carId: string): number => {
@@ -748,7 +753,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
       // Create reservation
       const rentalDays = getRentalDays();
       const rentalCost = getRentalCost();
-      const depositAmount = 0;
+      const depositAmount = useCustomPricing ? Number(customDeposit) || 0 : getDbDeposit(booking.carId);
       const totalAmount = rentalCost;
 
       const { data: reservation, error: reservationError } = await supabase
@@ -1502,7 +1507,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
                         </div>
                         <div className="flex justify-between text-sm sm:text-base">
                           <span>Užstatas:</span>
-                          <span className="font-medium">€{useCustomPricing ? customDeposit : 200}</span>
+                          <span className="font-medium">€{useCustomPricing ? customDeposit : getDbDeposit(booking.carId)}</span>
                         </div>
                         <Separator />
                         <div className="flex justify-between font-bold text-base sm:text-lg">

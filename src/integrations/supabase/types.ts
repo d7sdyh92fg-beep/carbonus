@@ -1001,6 +1001,13 @@ export type Database = {
             }
             Returns: Json
           }
+      get_blocked_dates: {
+        Args: { p_car_id?: string; p_end: string; p_start: string }
+        Returns: {
+          blocked_date: string
+          car_id: string
+        }[]
+      }
       get_booked_ranges: {
         Args: { p_car_id?: string; p_end: string; p_start: string }
         Returns: {
