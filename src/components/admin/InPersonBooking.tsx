@@ -484,7 +484,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
 
   const getDbDeposit = (carId: string): number => {
     const dbCar = (dbCarPricing || []).find((c: any) => c.id === carId) as any;
-    return dbCar?.deposit_amount ? Number(dbCar.deposit_amount) : 200;
+    return dbCar?.deposit_amount ? Number(dbCar.deposit_amount) : 0;
   };
 
   // Get daily rate from DB pricing, with fallback defaults
@@ -501,10 +501,8 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
       if (days >= 3) return 100;
       return 110;
     }
-    // Fallback defaults
-    if (days >= 7) return 30;
-    if (days >= 3) return 40;
-    return 50;
+    // Prices not loaded yet: never show made-up defaults
+    return 0;
   };
 
   // Get pricing tiers for display
@@ -1499,7 +1497,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
                         </div>
                         <div className="flex justify-between text-sm sm:text-base">
                           <span>Dienos kaina:</span>
-                          <span className="font-medium">€{getDbDailyRate(getRentalDays(), booking.carId)}</span>
+                          <span className="font-medium">{getDbDailyRate(getRentalDays(), booking.carId) ? `€${getDbDailyRate(getRentalDays(), booking.carId)}` : '…'}</span>
                         </div>
                         <div className="flex justify-between text-sm sm:text-base">
                           <span>Nuomos kaina:</span>
@@ -1507,7 +1505,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
                         </div>
                         <div className="flex justify-between text-sm sm:text-base">
                           <span>Užstatas:</span>
-                          <span className="font-medium">€{useCustomPricing ? customDeposit : getDbDeposit(booking.carId)}</span>
+                          <span className="font-medium">{useCustomPricing ? `€${customDeposit}` : (getDbDeposit(booking.carId) ? `€${getDbDeposit(booking.carId)}` : '…')}</span>
                         </div>
                         <Separator />
                         <div className="flex justify-between font-bold text-base sm:text-lg">
@@ -1830,7 +1828,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
                 {!useCustomPricing && (
                   <div className="flex justify-between text-base">
                     <span>Dienos kaina:</span>
-                    <span className="font-medium">€{getDbDailyRate(getRentalDays(), booking.carId)}</span>
+                    <span className="font-medium">{getDbDailyRate(getRentalDays(), booking.carId) ? `€${getDbDailyRate(getRentalDays(), booking.carId)}` : '…'}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-base">

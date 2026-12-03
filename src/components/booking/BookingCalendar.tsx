@@ -516,7 +516,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
                     <div className="bg-muted/50 rounded-lg p-3 mt-2">
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-muted-foreground">{language === 'lt' ? 'Užstatas' : 'Security deposit'}</span>
-                        <span className="font-semibold">€{dbCarPricing?.deposit_amount ? Number(dbCarPricing.deposit_amount) : 200}</span>
+                        <span className="font-semibold">{dbCarPricing?.deposit_amount ? `€${Number(dbCarPricing.deposit_amount)}` : '…'}</span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
                         {language === 'lt' 
