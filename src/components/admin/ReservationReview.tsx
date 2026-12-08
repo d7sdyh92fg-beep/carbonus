@@ -949,41 +949,17 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
 
         {/* Return Inspection Section */}
         {(reservation.status === 'paid' || reservation.status === 'picked_up' || reservation.status === 'completed') && (
+          <>
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Car className="h-5 w-5" />
-                  <CardTitle className="text-lg">Grąžinimo patikrinimas</CardTitle>
-                </div>
-                {reservation.returned_at && (
-                  <Badge variant="outline" className="bg-green-50">
-                    Grąžinta {format(new Date(reservation.returned_at), 'yyyy-MM-dd HH:mm')}
-                  </Badge>
-                )}
+              <div className="flex items-center gap-2">
+                <Car className="h-5 w-5" />
+                <CardTitle className="text-lg">Automobilio atidavimas</CardTitle>
               </div>
+              <p className="text-sm text-muted-foreground">Pildoma, kai klientas atsiima automobilį.</p>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {(returnInspection.mileage_start || mileageEnd != null) && (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-                  {returnInspection.mileage_start && (
-                    <span>Rida atsiimant: <strong>{Number(returnInspection.mileage_start).toLocaleString('lt-LT')} km</strong></span>
-                  )}
-                  {mileageEnd != null && (
-                    <span>Rida grąžinant: <strong>{mileageEnd.toLocaleString('lt-LT')} km</strong></span>
-                  )}
-                  {returnInspection.mileage_start && mileageEnd != null && (
-                    <Badge variant="outline" className="bg-blue-50 text-blue-800 border-blue-300">
-                      Nuvažiuota: {(mileageEnd - Number(returnInspection.mileage_start)).toLocaleString('lt-LT')} km
-                    </Badge>
-                  )}
-                </div>
-              )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Pickup Information */}
-                <div className="space-y-4 p-4 rounded-lg bg-muted/30">
-                  <h4 className="font-medium text-sm">Paėmimo metu</h4>
-
+            <CardContent>
+                <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="mileage_start">Rida (km)</Label>
                     <Input
@@ -1025,7 +1001,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
                     <Label htmlFor="condition_pickup">Automobilio būklė</Label>
                     <Textarea
                       id="condition_pickup"
-                      placeholder="Pastabos apie automobilio būklę paėmimo metu..."
+                      placeholder="Pastabos apie automobilio būklę atidavimo metu..."
                       value={returnInspection.condition_pickup}
                       onChange={(e) =>
                         setReturnInspection({ ...returnInspection, condition_pickup: e.target.value })
@@ -1043,11 +1019,43 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
                       size="sm"
                       className="w-full"
                     >
-                      {isLoading ? "Išsaugoma..." : "Išsaugoti paėmimo informaciją"}
+                      {isLoading ? "Išsaugoma..." : "Išsaugoti atidavimo informaciją"}
                     </Button>
                   )}
                 </div>
-
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Car className="h-5 w-5" />
+                  <CardTitle className="text-lg">Grąžinimo patikrinimas</CardTitle>
+                </div>
+                {reservation.returned_at && (
+                  <Badge variant="outline" className="bg-green-50">
+                    Grąžinta {format(new Date(reservation.returned_at), 'yyyy-MM-dd HH:mm')}
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {(returnInspection.mileage_start || mileageEnd != null) && (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                  {returnInspection.mileage_start && (
+                    <span>Rida atsiimant: <strong>{Number(returnInspection.mileage_start).toLocaleString('lt-LT')} km</strong></span>
+                  )}
+                  {mileageEnd != null && (
+                    <span>Rida grąžinant: <strong>{mileageEnd.toLocaleString('lt-LT')} km</strong></span>
+                  )}
+                  {returnInspection.mileage_start && mileageEnd != null && (
+                    <Badge variant="outline" className="bg-blue-50 text-blue-800 border-blue-300">
+                      Nuvažiuota: {(mileageEnd - Number(returnInspection.mileage_start)).toLocaleString('lt-LT')} km
+                    </Badge>
+                  )}
+                </div>
+              )}
+              <div>
                 {/* Return Information */}
                 <div className="space-y-4 p-4 rounded-lg bg-muted/30">
                   <h4 className="font-medium text-sm">Grąžinimo metu</h4>
@@ -1117,6 +1125,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
               )}
             </CardContent>
           </Card>
+          </>
         )}
 
         <div className="flex justify-end gap-2 mt-6">
