@@ -105,6 +105,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
     mileage_start: '',
   });
   const [mileageEnd, setMileageEnd] = useState<number | null>(null);
+  const [returnMileage, setReturnMileage] = useState('');
 
   useEffect(() => {
     if (reservation) {
@@ -251,6 +252,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
         .maybeSingle();
       if (error) throw error;
       setMileageEnd(data?.mileage_end ?? null);
+      setReturnMileage(data?.mileage_end != null ? String(data.mileage_end) : '');
     } catch (error: any) {
       console.error('Error fetching mileage end:', error);
     }
@@ -477,8 +479,8 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
       const { error } = await supabase
         .from('reservations')
         .update({
-          fuel_level_pickup: returnInspection.fuel_level_pickup,
-          condition_pickup: returnInspection.condition_pickup,
+          fuel_level_pickup: returnInspection.fuel_level_pickup || null,
+          condition_pickup: returnInspection.condition_pickup || null,
           mileage_start: returnInspection.mileage_start ? Number(returnInspection.mileage_start) : null,
         })
         .eq('id', reservation.id);
@@ -487,7 +489,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
 
       toast({
         title: "Išsaugota",
-        description: "Paėmimo informacija sėkmingai išsaugota",
+        description: "Atidavimo informacija sėkmingai išsaugota",
       });
       
       onUpdate();
@@ -505,9 +507,37 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
 
   const handleMarkAsReturned = async () => {
     if (!reservation) return;
-    
+
+    const endKm = returnMileage ? Number(returnMileage) : null;
+    const startKm = returnInspection.mileage_start ? Number(returnInspection.mileage_start) : null;
+    if (endKm != null && startKm != null && endKm < startKm) {
+      toast({
+        title: "Patikrinkite ridą",
+        description: "Grąžinimo rida negali būti mažesnė už atidavimo ridą.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
+      if (endKm != null) {
+        const { data: userData } = await supabase.auth.getUser();
+        const { error: inspectionError } = await supabase.from('reservation_inspections').insert({
+          reservation_id: reservation.id,
+          checklist: {},
+          mileage_end: endKm,
+          fuel_level: returnInspection.fuel_level_return || null,
+          notes: returnInspection.return_notes || null,
+          issues: [],
+          extra_charge: 0,
+          photos: [],
+          admin_id: userData?.user?.id ?? null,
+        });
+        if (inspectionError) throw inspectionError;
+        await supabase.from('cars').update({ current_mileage: endKm }).eq('id', reservation.car_id);
+      }
+
       const { error } = await supabase
         .from('reservations')
         .update({
@@ -961,7 +991,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
             <CardContent>
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="mileage_start">Rida (km)</Label>
+                    <Label htmlFor="mileage_start">Rida atiduodant (km)</Label>
                     <Input
                       id="mileage_start"
                       type="number"
@@ -1014,7 +1044,7 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
                   {!reservation.returned_at && (
                     <Button
                       onClick={handleSavePickupInfo}
-                      disabled={isLoading || !returnInspection.fuel_level_pickup}
+                      disabled={isLoading || (!returnInspection.fuel_level_pickup && !returnInspection.mileage_start)}
                       variant="outline"
                       size="sm"
                       className="w-full"
@@ -1043,12 +1073,12 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
               {(returnInspection.mileage_start || mileageEnd != null) && (
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                   {returnInspection.mileage_start && (
-                    <span>Rida atsiimant: <strong>{Number(returnInspection.mileage_start).toLocaleString('lt-LT')} km</strong></span>
+                    <span>Rida atiduodant: <strong>{Number(returnInspection.mileage_start).toLocaleString('lt-LT')} km</strong></span>
                   )}
                   {mileageEnd != null && (
                     <span>Rida grąžinant: <strong>{mileageEnd.toLocaleString('lt-LT')} km</strong></span>
                   )}
-                  {returnInspection.mileage_start && mileageEnd != null && (
+                  {returnInspection.mileage_start && mileageEnd != null && mileageEnd >= Number(returnInspection.mileage_start) && (
                     <Badge variant="outline" className="bg-blue-50 text-blue-800 border-blue-300">
                       Nuvažiuota: {(mileageEnd - Number(returnInspection.mileage_start)).toLocaleString('lt-LT')} km
                     </Badge>
@@ -1058,8 +1088,23 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
               <div>
                 {/* Return Information */}
                 <div className="space-y-4 p-4 rounded-lg bg-muted/30">
-                  <h4 className="font-medium text-sm">Grąžinimo metu</h4>
-                  
+                  <div className="space-y-2">
+                    <Label htmlFor="mileage_end">Rida grąžinant (km)</Label>
+                    <Input
+                      id="mileage_end"
+                      type="number"
+                      placeholder="pvz. 128950"
+                      value={returnMileage}
+                      onChange={(e) => setReturnMileage(e.target.value)}
+                      disabled={!!reservation.returned_at}
+                    />
+                    {!reservation.returned_at && (
+                      <p className="text-xs text-muted-foreground">
+                        Nuvažiuoti kilometrai suskaičiuojami automatiškai. Ši rida tampa dabartine automobilio rida.
+                      </p>
+                    )}
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="fuel_level_return">Kuro lygis</Label>
                     <Select
@@ -1122,6 +1167,9 @@ export const ReservationReview: React.FC<ReservationReviewProps> = ({
                 >
                   {isLoading ? "Išsaugoma..." : "Pažymėti kaip grąžintą"}
                 </Button>
+              )}
+              {!reservation.returned_at && !returnInspection.fuel_level_return && (
+                <p className="text-xs text-muted-foreground text-center">Pasirinkite kuro lygį, kad galėtumėte pažymėti grąžinimą.</p>
               )}
             </CardContent>
           </Card>
