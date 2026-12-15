@@ -35,7 +35,7 @@ const parseDateParam = (value: string | null): Date | undefined => {
 const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carImage, selectedPackage, onClearPackage, onDatesChange }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { setBookingData } = useBooking();
+  const { bookingData, setBookingData } = useBooking();
   const { toast } = useToast();
   const { t, language } = useTranslations();
   const urlPickup = parseDateParam(searchParams.get("pickup"));
@@ -43,6 +43,15 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
   const urlPickupTime = searchParams.get("pickupTime") || "10:00";
   const urlReturnTime = searchParams.get("returnTime") || "10:00";
   const hasUrlDates = !!(urlPickup && urlReturn);
+  const [delivery] = useState(() => {
+    if (!hasUrlDates || bookingData?.carId !== carId || !bookingData.delivery) return undefined;
+    const matchesSearch =
+      bookingData.startDate === searchParams.get("pickup") &&
+      bookingData.endDate === searchParams.get("return") &&
+      (bookingData.pickupTime || "10:00") === urlPickupTime &&
+      (bookingData.returnTime || "10:00") === urlReturnTime;
+    return matchesSearch ? bookingData.delivery : undefined;
+  });
   const [selectedRange, setSelectedRange] = useState<{
     from: Date | undefined;
     to: Date | undefined;
@@ -267,6 +276,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       basePrice: finalPrice,
       depositAmount: dbCarPricing?.deposit_amount ? Number(dbCarPricing.deposit_amount) : 200,
       services: [],
+      delivery,
       selectedPackage: selectedPackage ? { ...selectedPackage, price: finalPrice, priceDisplay: String(finalPrice) } : undefined,
     });
 

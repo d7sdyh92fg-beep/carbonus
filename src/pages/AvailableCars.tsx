@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -72,6 +72,7 @@ const SPEC_LABELS: Record<string, Record<string, string>> = {
 
 const AvailableCars = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { language } = useLanguage();
   const { setBookingData } = useBooking();
@@ -313,21 +314,15 @@ const AvailableCars = () => {
             returnAddress: collectionTarget,
           },
         });
-        navigate(
-          language === "en" ? `/reservation/${id}/services` : `/rezervacija/${id}/paslaugos`,
-        );
-        return;
       }
 
       const slug = getCarSlugFromId(id, language === "en" ? "en" : "lt");
       const base = language === "en" ? "/cars" : "/automobiliai";
-      const qs = new URLSearchParams({
-        pickup: pickupDate,
-        return: returnDate,
-        pickupTime,
-        returnTime,
-      });
-      if (pickupLocation?.address) qs.set("deliveryAddress", pickupLocation.address);
+      const qs = new URLSearchParams(searchParams);
+      qs.set("pickup", pickupDate);
+      qs.set("return", returnDate);
+      qs.set("pickupTime", pickupTime);
+      qs.set("returnTime", returnTime);
       navigate(slug ? `${base}/${slug}?${qs.toString()}` : base);
     } catch {
       toast({
