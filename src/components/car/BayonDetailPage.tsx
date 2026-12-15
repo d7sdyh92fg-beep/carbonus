@@ -210,7 +210,7 @@ export function BayonDetailPage({ pricing, selectedPackage, onSelectedPackageCha
                       width={1200}
                       height={900}
                       loading={activeImage === 0 ? "eager" : "lazy"}
-                      fetchPriority={activeImage === 0 ? "high" : "auto"}
+                      {...{ fetchpriority: activeImage === 0 ? "high" : "auto" }}
                       decoding="async"
                       className={`h-full w-full transition-transform duration-300 ${GALLERY[activeImage].cover ? "object-cover" : "object-contain"} ${GALLERY[activeImage].imageClass}`}
                     />

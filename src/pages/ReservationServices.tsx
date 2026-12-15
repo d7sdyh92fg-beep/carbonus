@@ -180,7 +180,7 @@ export default function ReservationServices() {
                 <p className="font-medium text-base">{bookingData.carName}</p>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
-                    {format(new Date(bookingData.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(bookingData.endDate), 'MMM d, yyyy', { locale: dateLocale })}
+                    {format(new Date(bookingData.startDate + 'T12:00:00'), 'MMM d', { locale: dateLocale })} - {format(new Date(bookingData.endDate + 'T12:00:00'), 'MMM d, yyyy', { locale: dateLocale })}
                   </p>
                   {bookingData.pickupTime && bookingData.returnTime && (
                     <div className="flex items-center justify-between text-xs text-muted-foreground">

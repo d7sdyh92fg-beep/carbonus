@@ -95,6 +95,8 @@ export default function ReservationTerms() {
           <Card className="mb-6 overflow-hidden">
             <CardContent className="p-6">
               <ScrollArea 
+                role="region"
+                aria-label={language === 'en' ? 'Rental terms' : 'Nuomos sąlygos'}
                 className="reservation-flow-terms-scroll h-[460px] w-full p-5"
                 onScrollCapture={handleScroll}
               >

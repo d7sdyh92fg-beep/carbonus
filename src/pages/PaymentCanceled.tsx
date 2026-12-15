@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { XCircle } from 'lucide-react';
@@ -15,26 +15,8 @@ const PaymentCanceled: React.FC = () => {
   const provider = searchParams.get('provider');
   const reservationId = searchParams.get('reservation_id');
 
-  useEffect(() => {
-    const updateReservationStatus = async () => {
-      if (reservationId) {
-        try {
-          // Update reservation status to awaiting_payment (not canceled, allow retry)
-          await supabase
-            .from('reservations')
-            .update({ 
-              status: 'awaiting_payment',
-              payment_provider: provider || 'unknown'
-            })
-            .eq('id', reservationId);
-        } catch (error) {
-          console.error('Error updating reservation status:', error);
-        }
-      }
-    };
-
-    updateReservationStatus();
-  }, [reservationId, provider]);
+  // Opening a cancellation link must not change a settled reservation.
+  // Payment state is maintained by the payment service, not this page.
 
   return (
     <ReservationResultLayout

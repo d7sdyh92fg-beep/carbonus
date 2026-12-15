@@ -136,7 +136,7 @@ export function V3TopDeals() {
   const priceFor = (id: string, fallback: number) => {
     const found = dbCars.find((car) => String(car.id) === id);
     const value = Number(found?.price_tier3);
-    return Number.isFinite(value) && value > 0 ? value : fallback;
+    return Number.isFinite(value) && value > 0 ? value : '…';
   };
   return (
     <section id="autoparkas" className="overflow-hidden bg-[hsl(210_20%_99%)] py-12 sm:py-20 lg:py-24">

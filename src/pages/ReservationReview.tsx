@@ -273,7 +273,7 @@ export default function ReservationReview() {
         p_insurance_code: bookingData.insurance?.id ?? null,
         p_service_codes: (bookingData.services || []).map(s => s.id),
         p_package_code: packageCode,
-        p_delivery_fee: Math.min(200, Math.max(0, Math.round(bookingData.delivery?.fee || 0))),
+        p_delivery_fee: Math.max(0, Math.round(bookingData.delivery?.fee || 0)),
         p_payment_method: paymentMethod,
         p_payment_provider: paymentMethod === 'cash' ? 'cash' : 'stripe',
         p_status: paymentMethod === 'cash' ? 'confirmed' : 'awaiting_payment',
@@ -312,8 +312,8 @@ export default function ReservationReview() {
             customerEmail: formData.email,
             customerPhone: formData.phone,
             carName: bookingData.carName,
-            startDate: format(new Date(bookingData.startDate), 'yyyy-MM-dd'),
-            endDate: format(new Date(bookingData.endDate), 'yyyy-MM-dd'),
+            startDate: format(new Date(bookingData.startDate + 'T12:00:00'), 'yyyy-MM-dd'),
+            endDate: format(new Date(bookingData.endDate + 'T12:00:00'), 'yyyy-MM-dd'),
             pickupTime: bookingData.pickupTime || '10:00',
             returnTime: bookingData.returnTime || '10:00',
             rentalDays: bookingData.rentalDays,
@@ -455,7 +455,6 @@ export default function ReservationReview() {
                       type="tel"
                       value={formData.phone}
                       onChange={handleInputChange}
-                      pattern="^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{3,9}$"
                       placeholder="06XX XXXXX"
                       required
                     />
@@ -643,7 +642,7 @@ export default function ReservationReview() {
                 <p className="font-medium text-base">{bookingData.carName}</p>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
-                    {format(new Date(bookingData.startDate), 'MMM d', { locale: dateLocale })} - {format(new Date(bookingData.endDate), 'MMM d, yyyy', { locale: dateLocale })}
+                    {format(new Date(bookingData.startDate + 'T12:00:00'), 'MMM d', { locale: dateLocale })} - {format(new Date(bookingData.endDate + 'T12:00:00'), 'MMM d, yyyy', { locale: dateLocale })}
                   </p>
                   {bookingData.pickupTime && bookingData.returnTime && (
                     <div className="flex items-center justify-between text-xs text-muted-foreground">

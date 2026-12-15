@@ -220,7 +220,7 @@ export function LegacyCarDetailPage({ car, pricing, selectedPackage, onSelectedP
                       width={1200}
                       height={900}
                       loading={activeImage === 0 ? "eager" : "lazy"}
-                      fetchPriority={activeImage === 0 ? "high" : "auto"}
+                      {...{ fetchpriority: activeImage === 0 ? "high" : "auto" }}
                       decoding="async"
                       className={`h-full w-full transition-transform duration-300 ${isInteriorImage ? "object-cover" : `object-contain p-3 sm:p-4 ${imageScale}`}`}
                     />

@@ -237,7 +237,7 @@ const Cars = () => {
 
   const carPrice = (car: CarItem) => {
     const databasePrice = prices.get(car.id);
-    return Number.isFinite(databasePrice) && databasePrice ? databasePrice : car.fallbackPrice;
+    return Number.isFinite(databasePrice) && databasePrice ? databasePrice : '…';
   };
 
   const registerCarView = (car: CarItem) => {

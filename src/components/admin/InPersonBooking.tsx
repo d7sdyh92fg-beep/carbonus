@@ -495,12 +495,6 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
       if (days >= 3 && dbCar.price_tier2) return Number(dbCar.price_tier2);
       if (dbCar.price_tier1) return Number(dbCar.price_tier1);
     }
-    // Fallback for Mercedes SLK
-    if (carId === '6') {
-      if (days >= 7) return 90;
-      if (days >= 3) return 100;
-      return 110;
-    }
     // Prices not loaded yet: never show made-up defaults
     return 0;
   };
@@ -510,13 +504,12 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
     const dbCar = (dbCarPricing || []).find(c => c.id === carId);
     if (dbCar && (dbCar.price_tier1 || dbCar.price_tier2 || dbCar.price_tier3)) {
       return {
-        tier1: dbCar.price_tier1 ? Number(dbCar.price_tier1) : (carId === '6' ? 110 : 50),
-        tier2: dbCar.price_tier2 ? Number(dbCar.price_tier2) : (carId === '6' ? 100 : 40),
-        tier3: dbCar.price_tier3 ? Number(dbCar.price_tier3) : (carId === '6' ? 90 : 30),
+        tier1: dbCar.price_tier1 ? Number(dbCar.price_tier1) : '…',
+        tier2: dbCar.price_tier2 ? Number(dbCar.price_tier2) : '…',
+        tier3: dbCar.price_tier3 ? Number(dbCar.price_tier3) : '…',
       };
     }
-    if (carId === '6') return { tier1: 110, tier2: 100, tier3: 90 };
-    return { tier1: 50, tier2: 40, tier3: 30 };
+    return { tier1: '…', tier2: '…', tier3: '…' };
   };
 
   // Fetch booked dates when car is selected
@@ -536,7 +529,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
         .from("reservations")
         .select("start_date, end_date, car_id, status")
         .eq("car_id", booking.carId)
-        .in("status", ["paid", "pending", "requested", "picked_up"])
+        .in("status", ["paid", "pending", "requested", "picked_up", "awaiting_payment", "needs_resolution"])
         .is("deleted_at", null);
 
       if (error) {
@@ -548,8 +541,8 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
 
       const dates: Date[] = [];
       reservations?.forEach((reservation) => {
-        const start = new Date(reservation.start_date);
-        const end = new Date(reservation.end_date);
+        const start = new Date(reservation.start_date + 'T12:00:00');
+        const end = new Date(reservation.end_date + 'T12:00:00');
         
         for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
           dates.push(new Date(date));
@@ -564,7 +557,7 @@ export function InPersonBooking({ prefill, onBookingCreated }: InPersonBookingPr
         .eq("car_id", booking.carId);
 
       blockedDates?.forEach((bd) => {
-        dates.push(new Date(bd.blocked_date));
+        dates.push(new Date(bd.blocked_date + 'T12:00:00'));
       });
 
       console.log('🚫 Booked dates count:', dates.length, dates);
