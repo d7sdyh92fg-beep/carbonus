@@ -56,9 +56,6 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
     from: Date | undefined;
     to: Date | undefined;
   }>(hasUrlDates ? { from: urlPickup, to: urlReturn } : { from: undefined, to: undefined });
-  const [bookedDates, setBookedDates] = useState<Date[]>([]);
-  const [isLoadingDates, setIsLoadingDates] = useState(true);
-  const [datesError, setDatesError] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [pickupTime, setPickupTime] = useState(urlPickupTime);
   const [returnTime, setReturnTime] = useState(urlReturnTime);
@@ -73,7 +70,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
   }, [selectedRange, onDatesChange]);
 
   // Fetch car pricing from database
-  const { data: dbCarPricing } = useQuery({
+  const { data: dbCarPricing, isError: pricingError, refetch: refetchPricing } = useQuery({
     queryKey: ['car-pricing-booking', carId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -86,91 +83,38 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
     },
   });
 
-  // Fetch booked dates on component mount and set up real-time updates
-  useEffect(() => {
-    fetchBookedDates();
-
-    // Set up real-time subscription for reservations
-    const channel = supabase
-      .channel('reservation-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'reservations',
-          filter: `car_id=eq.${carId}`
-        },
-        () => {
-          // Refresh booked dates when reservations change
-          fetchBookedDates();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [carId]);
-
-  const fetchBookedDates = async () => {
-    setIsLoadingDates(true);
-    setDatesError(false);
-    try {
-      // Fetch reservations (public-safe RPC: only car_id + date range)
-      const { data: reservations, error } = await supabase.rpc("get_booked_ranges", {
-        p_start: null,
-        p_end: null,
-        p_car_id: carId,
-      } as any);
-
-      if (error) {
-        setDatesError(true);
-        console.error("Error fetching booked dates:", error);
-        toast({
-          title: t('booking.errorTitle'),
-          description: t('commonMessages.errorLoadingDates'),
-          variant: "destructive",
-        });
-        return;
-      }
-
+  const { data: bookedDates = [], isFetching: isLoadingDates, isError: datesError, refetch: refetchDates } = useQuery({
+    queryKey: ['booking-calendar-dates', carId],
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const [reservationsResult, blockedResult] = await Promise.all([
+        supabase.rpc('get_booked_ranges', { p_start: null, p_end: null, p_car_id: carId }).abortSignal(signal),
+        supabase.rpc('get_blocked_dates', { p_start: null, p_end: null, p_car_id: carId }).abortSignal(signal),
+      ]);
+      if (reservationsResult.error) throw reservationsResult.error;
+      if (blockedResult.error) throw blockedResult.error;
       const dates: Date[] = [];
-      reservations?.forEach((reservation) => {
+      reservationsResult.data?.forEach(reservation => {
         const start = new Date(reservation.start_date + 'T12:00:00');
         const end = new Date(reservation.end_date + 'T12:00:00');
-        
-        for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+        for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
           dates.push(new Date(date));
         }
       });
+      blockedResult.data?.forEach(bd => dates.push(new Date(bd.blocked_date + 'T12:00:00')));
+      return dates;
+    },
+  });
+  const fetchBookedDates = () => refetchDates();
 
-      // Fetch blocked dates
-      const { data: blockedDates, error: blockedError } = await supabase.rpc("get_blocked_dates" as any, {
-        p_start: null,
-        p_end: null,
-        p_car_id: carId,
-      } as any) as { data: { blocked_date: string }[] | null; error: unknown };
-      if (blockedError) throw blockedError;
-
-      blockedDates?.forEach((bd) => {
-        dates.push(new Date(bd.blocked_date + 'T12:00:00'));
-      });
-
-      setBookedDates(dates);
-    } catch (error) {
-      setDatesError(true);
-      console.error("Error fetching booked dates:", error);
-      toast({
-        title: t('booking.errorTitle'),
-        description: t('commonMessages.errorLoadingDates'),
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoadingDates(false);
-    }
-  };
-
+  useEffect(() => {
+    const channel = supabase
+      .channel(`booking-calendar-${carId}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations', filter: `car_id=eq.${carId}` }, () => { void refetchDates(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'car_blocked_dates', filter: `car_id=eq.${carId}` }, () => { void refetchDates(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [carId, refetchDates]);
 
   const getDaysCount = (): number => {
     if (!selectedRange.from || !selectedRange.to) return 0;
@@ -450,6 +394,12 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          {pricingError && (
+            <div role="alert" className="text-sm text-destructive">
+              <p>{language === 'lt' ? 'Nepavyko įkelti kainų. Bandykite dar kartą.' : 'Could not load prices. Try again.'}</p>
+              <Button variant="outline" onClick={() => refetchPricing()}>{language === 'lt' ? 'Bandyti dar kartą' : 'Try again'}</Button>
+            </div>
+          )}
           {/* Package selected mode */}
           {selectedPackage ? (
             <>

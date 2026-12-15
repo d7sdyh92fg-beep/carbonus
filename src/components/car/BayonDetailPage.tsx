@@ -137,9 +137,9 @@ export function BayonDetailPage({ pricing, selectedPackage, onSelectedPackageCha
         back: "Visi automobiliai",
       };
 
-  const lowestPrice = pricing?.price_tier3 ?? pricing?.price_tier1 ?? 30;
-  const highestPrice = pricing?.price_tier1 ?? 30;
-  const priceLabel = lowestPrice === highestPrice ? `€${lowestPrice}` : `€${lowestPrice}–€${highestPrice}`;
+  const lowestPrice = pricing?.price_tier3 ?? pricing?.price_tier1 ?? null;
+  const highestPrice = pricing?.price_tier1 ?? null;
+  const priceLabel = lowestPrice == null || highestPrice == null ? '…' : lowestPrice === highestPrice ? `€${lowestPrice}` : `€${lowestPrice}–€${highestPrice}`;
 
   const showPrevious = () => setActiveImage((current) => (current - 1 + GALLERY.length) % GALLERY.length);
   const showNext = () => setActiveImage((current) => (current + 1) % GALLERY.length);

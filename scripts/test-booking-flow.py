@@ -69,6 +69,27 @@ async def scenario(browser, name, mobile=False, blocked=False, dates_error=False
             await open_page('/rezervacija/6/paslaugos')
             await expect(page).to_have_url(BASE+'/automobiliai')
             await expect(page.get_by_role('link',name='Peržiūrėti automobilį',exact=True).first).to_be_visible()
+        elif name in ['one-day','seven-days','extra-hour','invalid-return-time']:
+            query = {'one-day':'?pickup=2027-03-10&return=2027-03-11&pickupTime=10%3A00&returnTime=10%3A00', 'seven-days':'?pickup=2027-03-10&return=2027-03-17&pickupTime=10%3A00&returnTime=10%3A00', 'extra-hour':'?pickup=2027-03-10&return=2027-03-13&pickupTime=10%3A00&returnTime=11%3A00', 'invalid-return-time':'?pickup=2027-03-10&return=2027-03-10&pickupTime=11%3A00&returnTime=10%3A00'}[name]
+            if name=='extra-hour':
+                await open_page('/laisvi-automobiliai'+query+'&mode=office')
+                card=page.get_by_role('article').filter(has_text='Citroën SpaceTourer')
+                await expect(card).to_have_count(1)
+                await card.get_by_role('button',name='Peržiūrėti automobilį',exact=True).click()
+            else: await open_page(CAR+query)
+            book=page.get_by_role('button',name=re.compile('Užsakyti už'))
+            await expect(book).to_be_enabled()
+            if name=='invalid-return-time':
+                await book.click()
+                await expect(page.get_by_text('Pasirinkite laisvas datas ir grąžinimo laiką po paėmimo.',exact=True)).to_be_visible()
+            else:
+                amount,days = {'one-day':(100,1),'seven-days':(560,7),'extra-hour':(360,4)}[name]
+                await expect(book).to_contain_text(str(amount))
+                await book.click()
+                await expect(page.get_by_role('heading',name='Papildomos paslaugos',exact=True)).to_be_visible()
+                saved=await page.evaluate('JSON.parse(localStorage.getItem("bookingData"))')
+                assert saved['basePrice']==amount and saved['rentalDays']==days
+            assert not writes
         elif name in ['blocked','dates-failed','prices-failed','late-conflict']:
             await open_page(CAR+DATES)
             await expect(page.get_by_role('heading',name='Citroën SpaceTourer',exact=True)).to_be_visible()
@@ -77,9 +98,16 @@ async def scenario(browser, name, mobile=False, blocked=False, dates_error=False
             if dates_error:
                 await expect(page.get_by_role('alert')).to_be_visible()
                 await expect(book).to_be_disabled()
+                dates_error=False
+                await page.get_by_role('button',name='Bandyti dar kartą',exact=True).click()
+                await expect(book).to_be_enabled()
             elif pricing_error:
                 await expect(book).to_be_disabled()
                 await expect(book).not_to_contain_text('€40')
+                await expect(page.get_by_role('alert')).to_be_visible()
+                pricing_error=False
+                await page.get_by_role('button',name='Bandyti dar kartą',exact=True).click()
+                await expect(book).to_be_enabled()
             else:
                 await expect(book).to_be_enabled()
                 await book.click()
@@ -99,6 +127,7 @@ async def scenario(browser, name, mobile=False, blocked=False, dates_error=False
             await expect(book).to_be_enabled()
             await expect(book).to_contain_text('270')
             await expect(page.get_by_text('€400',exact=True)).to_be_visible()
+            await expect(page.get_by_text(re.compile('€40/dieną'))).to_have_count(0)
             await book.screenshot(path=str(OUT/(name+'-dates.png')))
             await book.click()
             await expect(page.get_by_role('heading',name='Papildomos paslaugos',exact=True)).to_be_visible()
@@ -163,9 +192,10 @@ async def main():
             ('desktop-office',{}),('android-office',{'mobile':True}),('android-delivery',{'mobile':True,'delivery':True}),
             ('blocked',{'mobile':True,'blocked':True}),('late-conflict',{'mobile':True,'conflict':True}),
             ('dates-failed',{'mobile':True,'dates_error':True}),('prices-failed',{'mobile':True,'pricing_error':True}),
+            ('one-day',{'mobile':True}),('seven-days',{'mobile':True}),('extra-hour',{'mobile':True}),('invalid-return-time',{'mobile':True}),
             ('empty-draft',{'mobile':True}),('wrong-car',{'mobile':True}),('corrupt-draft',{'mobile':True}),
         ]: await scenario(browser,name,**args)
         await browser.close()
-        print('All 10 booking scenarios passed. No real bookings, emails or payments.',flush=True)
+        print('All 14 booking scenarios passed. No real bookings, emails or payments.',flush=True)
 
 asyncio.run(main())

@@ -21,9 +21,9 @@ export const translations = {
 
     // Pricing
     pricing: {
-      tier1: "1-3 dienų: €50/dieną",
-      tier2: "3-7 dienos: €40/dieną",
-      tier3: "7+ dienų: €30/dieną",
+      tier1: "1-3 dienos",
+      tier2: "3-7 dienos",
+      tier3: "7+ dienų",
       fixedRate: "Fiksuota kaina",
     },
 
@@ -2006,9 +2006,9 @@ export const translations = {
 
     // Pricing
     pricing: {
-      tier1: "1-3 days: €50/day",
-      tier2: "3-7 days: €40/day",
-      tier3: "7+ days: €30/day",
+      tier1: "1-3 days",
+      tier2: "3-7 days",
+      tier3: "7+ days",
       fixedRate: "Fixed rate",
     },
 

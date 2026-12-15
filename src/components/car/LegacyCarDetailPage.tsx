@@ -92,9 +92,9 @@ export function LegacyCarDetailPage({ car, pricing, selectedPackage, onSelectedP
   const fuel = isEnglish ? (normalizeKey(car.fuel).includes("dyzel") ? "Diesel" : "Petrol") : car.fuel;
   const transmission = isEnglish ? (normalizeKey(car.transmission).includes("automat") ? "Automatic" : "Manual") : car.transmission;
   const fallbackPrice = Number(car.price.match(/\d+/)?.[0] ?? 30);
-  const lowestPrice = pricing?.price_tier3 ?? pricing?.price_tier1 ?? fallbackPrice;
-  const highestPrice = pricing?.price_tier1 ?? fallbackPrice;
-  const priceLabel = lowestPrice === highestPrice ? `€${lowestPrice}` : `€${lowestPrice}–€${highestPrice}`;
+  const lowestPrice = pricing?.price_tier3 ?? pricing?.price_tier1 ?? null;
+  const highestPrice = pricing?.price_tier1 ?? null;
+  const priceLabel = lowestPrice == null || highestPrice == null ? '…' : lowestPrice === highestPrice ? `€${lowestPrice}` : `€${lowestPrice}–€${highestPrice}`;
 
   const copy = isEnglish
     ? {
@@ -314,7 +314,7 @@ export function LegacyCarDetailPage({ car, pricing, selectedPackage, onSelectedP
               <h2 className="mt-5 text-[30px] font-extrabold tracking-[-0.025em] sm:text-[38px]">{copy.bookingTitle}</h2>
               <p className="mt-3 text-[15px] text-muted-foreground">{copy.bookingText}</p>
             </div>
-            <BookingCalendar carId={car.id} carName={car.name} carImage={car.image} selectedPackage={selectedPackage} onClearPackage={() => onSelectedPackageChange(null)} onDatesChange={setLiveSelectedDates} />
+            <BookingCalendar key={car.id} carId={car.id} carName={car.name} carImage={car.image} selectedPackage={selectedPackage} onClearPackage={() => onSelectedPackageChange(null)} onDatesChange={setLiveSelectedDates} />
           </div>
         </section>
 
