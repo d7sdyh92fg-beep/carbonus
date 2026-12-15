@@ -63,8 +63,21 @@ const BookingContext = createContext<BookingContextType | undefined>(undefined);
 
 export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [bookingData, setBookingDataState] = useState<BookingData | null>(() => {
-    const saved = localStorage.getItem('bookingData');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('bookingData');
+      if (!saved) return null;
+      const data = JSON.parse(saved);
+      if (!data || typeof data.carId !== 'string' || typeof data.carName !== 'string' ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(data.startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(data.endDate) ||
+          !Number.isFinite(new Date(`${data.startDate}T12:00:00`).getTime()) ||
+          !Number.isFinite(new Date(`${data.endDate}T12:00:00`).getTime()) ||
+          data.endDate < data.startDate || !Number.isFinite(data.basePrice) || data.basePrice < 0 ||
+          !Number.isFinite(data.rentalDays) || data.rentalDays < 1 || !Array.isArray(data.services)) return null;
+      return data as BookingData;
+    } catch {
+      // A damaged or old draft must never blank the whole website.
+      return null;
+    }
   });
 
   const setBookingData = (data: BookingData) => {

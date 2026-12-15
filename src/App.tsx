@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { CookieBanner } from "@/components/cookies/CookieBanner";
 import { LanguageProvider } from "@/hooks/use-language";
 import { BookingProvider } from "@/contexts/BookingContext";
+import { ReservationDraftGuard } from "@/components/booking/ReservationDraftGuard";
 import { getCarSlugFromId } from "@/utils/carSlugs";
 import Index from "./pages/Index";
 import Cars from "./pages/Cars";
@@ -116,6 +117,7 @@ const App = () => (
             <Route path="/lease-agreement" element={<LeaseAgreement />} />
             
             {/* Reservation - Lithuanian & English */}
+            <Route element={<ReservationDraftGuard />}>
             <Route path="/rezervacija/:carId/atsakomybe" element={<ReservationInsurance />} />
             <Route path="/reservation/:carId/insurance" element={<ReservationInsurance />} />
             <Route path="/rezervacija/:carId/paslaugos" element={<ReservationServices />} />
@@ -124,6 +126,7 @@ const App = () => (
             <Route path="/reservation/:carId/terms" element={<ReservationTerms />} />
             <Route path="/rezervacija/:carId/uzsakymas" element={<ReservationReview />} />
             <Route path="/reservation/:carId/review" element={<ReservationReview />} />
+            </Route>
             
             {/* Payment & Auth - Same for both languages */}
             <Route path="/payment-success" element={<PaymentSuccess />} />

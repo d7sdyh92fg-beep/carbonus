@@ -34,13 +34,9 @@ import {
   buildLogisticsQuote,
   ReturnType as LogisticsReturnType,
 } from "@/lib/logisticsPricing";
+import { calculateRentalDays } from "@/utils/rentalDuration";
 import { useDrivingDistance } from "@/hooks/use-driving-distance";
 
-
-const daysBetween = (a: string, b: string) => {
-  const ms = new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime();
-  return Math.max(1, Math.round(ms / 86400000));
-};
 
 const CATEGORY_LABELS: Record<string, Record<string, string>> = {
   lt: {},
@@ -103,7 +99,7 @@ const AvailableCars = () => {
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const [showErrors, setShowErrors] = useState(false);
 
-  const rentalDays = daysBetween(pickupDate, returnDate);
+  const rentalDays = calculateRentalDays(pickupDate, pickupTime, returnDate, returnTime);
   const daysLabel = rentalDays === 1 ? c.day : rentalDays < 10 ? c.days : c.daysMany;
 
   // ---- Logistics pricing -------------------------------------------------
@@ -260,7 +256,7 @@ const AvailableCars = () => {
   }, [availableCars, dbCars, fTransmission, fFuel, sort, rentalDays]);
 
   const openCar = async (id: string) => {
-    if (checkingId) return;
+    if (checkingId || distancesLoading || !logisticsKnown) return;
     if (pickupMode !== "office" && !pickupLocation?.address) {
       setShowErrors(true);
       window.scrollTo({ top: 240, behavior: "smooth" });

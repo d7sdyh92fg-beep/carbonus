@@ -47,7 +47,7 @@ export default function ReservationTerms() {
 
   const handleContinue = () => {
     if (hasAccepted && hasScrolledToBottom) {
-      navigate(getReservationRoute(carId!, 'review', language));
+      navigate(getReservationRoute(bookingData.carId, 'review', language));
     }
   };
 

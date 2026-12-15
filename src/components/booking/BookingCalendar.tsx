@@ -58,6 +58,8 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
   }>(hasUrlDates ? { from: urlPickup, to: urlReturn } : { from: undefined, to: undefined });
   const [bookedDates, setBookedDates] = useState<Date[]>([]);
   const [isLoadingDates, setIsLoadingDates] = useState(true);
+  const [datesError, setDatesError] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [pickupTime, setPickupTime] = useState(urlPickupTime);
   const [returnTime, setReturnTime] = useState(urlReturnTime);
 
@@ -79,7 +81,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
         .select('price_tier1, price_tier2, price_tier3, deposit_amount, is_premium')
         .eq('id', carId)
         .single();
-      if (error) return null;
+      if (error) throw error;
       return data;
     },
   });
@@ -113,6 +115,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
 
   const fetchBookedDates = async () => {
     setIsLoadingDates(true);
+    setDatesError(false);
     try {
       // Fetch reservations (public-safe RPC: only car_id + date range)
       const { data: reservations, error } = await supabase.rpc("get_booked_ranges", {
@@ -122,6 +125,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       } as any);
 
       if (error) {
+        setDatesError(true);
         console.error("Error fetching booked dates:", error);
         toast({
           title: t('booking.errorTitle'),
@@ -142,11 +146,12 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       });
 
       // Fetch blocked dates
-      const { data: blockedDates } = await supabase.rpc("get_blocked_dates" as any, {
+      const { data: blockedDates, error: blockedError } = await supabase.rpc("get_blocked_dates" as any, {
         p_start: null,
         p_end: null,
         p_car_id: carId,
-      } as any) as { data: { blocked_date: string }[] | null };
+      } as any) as { data: { blocked_date: string }[] | null; error: unknown };
+      if (blockedError) throw blockedError;
 
       blockedDates?.forEach((bd) => {
         dates.push(new Date(bd.blocked_date + 'T12:00:00'));
@@ -154,6 +159,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
 
       setBookedDates(dates);
     } catch (error) {
+      setDatesError(true);
       console.error("Error fetching booked dates:", error);
       toast({
         title: t('booking.errorTitle'),
@@ -177,10 +183,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       if (days >= 3 && dbCarPricing.price_tier2 != null) return Number(dbCarPricing.price_tier2);
       return Number(dbCarPricing.price_tier1);
     }
-    // Fallback if DB has no data yet
-    if (days >= 7) return 30;
-    if (days >= 3) return 40;
-    return 50;
+    return 0;
   };
 
   const getTotalPrice = (): number => {
@@ -252,7 +255,8 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
     return days > 0 ? selectedPackage.price * days : selectedPackage.price;
   };
 
-  const handleBooking = () => {
+  const handleBooking = async () => {
+    if (isChecking || isLoadingDates || datesError || !dbCarPricing) return;
     if (!selectedRange.from || !selectedRange.to) {
       toast({
         title: t('booking.errorTitle'),
@@ -262,6 +266,25 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       return;
     }
 
+    if (selectedRange.from < minBookingDate || selectedRange.to < selectedRange.from ||
+        hasBookedDateInRange(selectedRange.from, selectedRange.to) ||
+        (selectedRange.from.toDateString() === selectedRange.to.toDateString() && returnTime <= pickupTime)) {
+      toast({ title: t('booking.errorTitle'), description: language === 'lt' ? 'Pasirinkite laisvas datas ir grąžinimo laiką po paėmimo.' : 'Choose available dates and a return time after pickup.', variant: 'destructive' });
+      return;
+    }
+    setIsChecking(true);
+    try {
+      const { data, error } = await supabase.rpc('check_car_availability', {
+        p_car_id: carId,
+        p_start_date: format(selectedRange.from, 'yyyy-MM-dd'),
+        p_end_date: format(selectedRange.to, 'yyyy-MM-dd'),
+      });
+      if (error) throw error;
+      if (!(data as { available?: boolean } | null)?.available) {
+        toast({ title: language === 'lt' ? 'Datos jau užimtos' : 'Dates no longer available', description: language === 'lt' ? 'Pasirinkite kitą laikotarpį.' : 'Choose another period.', variant: 'destructive' });
+        await fetchBookedDates();
+        return;
+      }
     const finalPrice = selectedPackage ? getPackageTotal() : getTotalPrice();
 
     setBookingData({
@@ -274,7 +297,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       returnTime,
       rentalDays: getDaysCount(),
       basePrice: finalPrice,
-      depositAmount: dbCarPricing?.deposit_amount ? Number(dbCarPricing.deposit_amount) : 200,
+      depositAmount: Number(dbCarPricing.deposit_amount),
       services: [],
       delivery,
       selectedPackage: selectedPackage ? { ...selectedPackage, price: finalPrice, priceDisplay: String(finalPrice) } : undefined,
@@ -284,6 +307,11 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
       ? `/reservation/${carId}/services` 
       : `/rezervacija/${carId}/paslaugos`;
     navigate(servicesRoute);
+    } catch {
+      toast({ title: t('booking.errorTitle'), description: t('commonMessages.errorLoadingDates'), variant: 'destructive' });
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   return (
@@ -305,6 +333,12 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
               </div>
             </div>
           )}
+          {datesError && (
+            <div role="alert" className="mb-4 text-sm text-destructive">
+              <p>{t('commonMessages.errorLoadingDates')}</p>
+              <Button variant="outline" onClick={fetchBookedDates}>{language === 'lt' ? 'Bandyti dar kartą' : 'Try again'}</Button>
+            </div>
+          )}
           <Calendar
             mode="range"
             selected={selectedRange}
@@ -323,7 +357,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
               },
             }}
             className="rounded-lg border bg-card shadow-sm w-full max-w-full"
-            defaultMonth={undefined}
+            defaultMonth={selectedRange.from}
             locale={language === 'lt' ? lt : enUS}
           />
           
@@ -455,6 +489,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
               {getDaysCount() > 0 && (
                 <Button 
                   onClick={handleBooking}
+                  disabled={isChecking || isLoadingDates || datesError || !dbCarPricing}
                   className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                   size="lg"
                 >
@@ -477,15 +512,15 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
                 <div className="space-y-2">
                   <div className="flex justify-between items-center p-2 rounded border">
                     <span className="text-sm">{t('booking.category1to3')}</span>
-                    <span className="font-semibold">€{dbCarPricing?.price_tier1 ?? 50}{t('booking.perDay')}</span>
+                    <span className="font-semibold">€{dbCarPricing?.price_tier1 ?? '…'}{t('booking.perDay')}</span>
                   </div>
                   <div className="flex justify-between items-center p-2 rounded border">
                     <span className="text-sm">{t('booking.category3to7')}</span>
-                    <span className="font-semibold">€{dbCarPricing?.price_tier2 ?? 40}{t('booking.perDay')}</span>
+                    <span className="font-semibold">€{dbCarPricing?.price_tier2 ?? '…'}{t('booking.perDay')}</span>
                   </div>
                   <div className="flex justify-between items-center p-2 rounded border">
                     <span className="text-sm">{t('booking.category7plus')}</span>
-                    <span className="font-semibold">€{dbCarPricing?.price_tier3 ?? 30}{t('booking.perDay')}</span>
+                    <span className="font-semibold">€{dbCarPricing?.price_tier3 ?? '…'}{t('booking.perDay')}</span>
                   </div>
                 </div>
               </div>
@@ -504,7 +539,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-muted-foreground">{t('booking.dailyRate')}</span>
-                        <span className="font-semibold">€{getDbDailyRate(getDaysCount())}</span>
+                        <span className="font-semibold">{dbCarPricing ? `€${getDbDailyRate(getDaysCount())}` : '…'}</span>
                       </div>
                     </div>
                   </div>
@@ -513,13 +548,13 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-muted-foreground">{t('booking.rentalPrice')}</span>
-                        <span className="font-semibold">€{getTotalPrice()}</span>
+                        <span className="font-semibold">{dbCarPricing ? `€${getTotalPrice()}` : '…'}</span>
                       </div>
                     </div>
                     <div className="border-t pt-2">
                       <div className="flex justify-between items-center text-lg">
                         <span className="font-semibold">{t('booking.total')}</span>
-                        <span className="text-2xl font-bold text-primary">€{getTotalPrice()}</span>
+                        <span className="text-2xl font-bold text-primary">{dbCarPricing ? `€${getTotalPrice()}` : '…'}</span>
                       </div>
                     </div>
                     {/* Deposit info */}
@@ -538,10 +573,11 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({ carId, carName, carIm
 
                   <Button 
                     onClick={handleBooking}
+                  disabled={isChecking || isLoadingDates || datesError || !dbCarPricing}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                     size="lg"
                   >
-                    {t('booking.bookFor')} €{getTotalPrice()}
+                    {t('booking.bookFor')} {dbCarPricing ? `€${getTotalPrice()}` : '…'}
                   </Button>
                 </>
               )}

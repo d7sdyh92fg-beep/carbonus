@@ -11,6 +11,7 @@ import { lt, enUS } from 'date-fns/locale';
 import { useTranslations } from '@/hooks/use-translations';
 import { getRoute, getReservationRoute } from '@/utils/routes';
 import { ReservationFlowShell } from '@/components/booking/ReservationFlowShell';
+import { getCarSlugFromId } from '@/utils/carSlugs';
 
 export default function ReservationServices() {
   const navigate = useNavigate();
@@ -95,7 +96,12 @@ export default function ReservationServices() {
       totalLabel={t('services.totalPrice')}
       total={getTotalPrice()}
       backLabel={t('services.back')}
-      onBack={() => navigate(-1)}
+      onBack={() => {
+        const params = new URLSearchParams({ pickup: bookingData.startDate, return: bookingData.endDate, pickupTime: bookingData.pickupTime || '10:00', returnTime: bookingData.returnTime || '10:00' });
+        const base = language === 'en' ? '/cars' : '/automobiliai';
+        const slug = getCarSlugFromId(bookingData.carId, language === 'en' ? 'en' : 'lt');
+        navigate(`${base}/${slug}?${params}`);
+      }}
       language={language}
     >
       <div className="grid lg:grid-cols-3 gap-8">
@@ -142,6 +148,7 @@ export default function ReservationServices() {
                           +{totalPrice.toFixed(2)} €
                         </p>
                         <Switch
+                          aria-label={service.title}
                           checked={isSelected}
                           onCheckedChange={() => toggleService(service)}
                         />
